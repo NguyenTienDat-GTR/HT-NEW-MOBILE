@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter, type Href } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 
 import { errorMessage } from '@/core/domain/app-error';
@@ -21,6 +21,7 @@ import { FilterChips } from '@/shared/ui/FilterChips';
 import { CheckIcon } from '@/shared/ui/icons';
 import { LoadingState } from '@/shared/ui/LoadingState';
 import { useScreenInsets } from '@/shared/ui/screen-insets';
+import { ScrollTopBar } from '@/shared/ui/ScrollTopBar';
 import { SelectField } from '@/shared/ui/SelectField';
 import { pickAllowed } from '@/shared/resource/initial-filters';
 import { Text } from '@/shared/ui/Text';
@@ -74,6 +75,8 @@ export function CertificateApprovalsScreen({
   const [selected, setSelected] = useState<Map<string, ResourceRow>>(new Map());
   const [action, setAction] = useState<'approve' | 'reject' | null>(null);
   const [result, setResult] = useState<DecisionResult | null>(null);
+  const listRef = useRef<FlatList<ResourceRow>>(null);
+  const [showScrollTop, setShowScrollTop] = useState(false);
   const debounced = useDebouncedValue(search.trim());
 
   const filters = useMemo(() => {
@@ -190,7 +193,13 @@ export function CertificateApprovalsScreen({
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <FlatList
+        ref={listRef}
         data={rows}
+        onScroll={(event) => {
+          const next = event.nativeEvent.contentOffset.y > 500;
+          setShowScrollTop((current) => current === next ? current : next);
+        }}
+        scrollEventThrottle={100}
         keyExtractor={(item, index) => rowId(def, item) || String(index)}
         ListHeaderComponent={header}
         ItemSeparatorComponent={() => <View style={{ height: spacing.xs }} />}
@@ -285,6 +294,7 @@ export function CertificateApprovalsScreen({
         }}
       />
 
+      {showScrollTop ? <ScrollTopBar onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })} /> : null}
       {picked.length > 0 ? (
         <View
           style={{

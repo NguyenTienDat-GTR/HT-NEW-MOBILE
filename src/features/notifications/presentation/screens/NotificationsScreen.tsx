@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +10,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { FilterChips, type ChipOption } from '@/shared/ui/FilterChips';
 import { BellSlashIcon } from '@/shared/ui/icons';
 import { LoadingState } from '@/shared/ui/LoadingState';
+import { ScrollTopBar } from '@/shared/ui/ScrollTopBar';
 import { Text } from '@/shared/ui/Text';
 import { useToast } from '@/shared/ui/Toast';
 
@@ -68,6 +69,8 @@ export function NotificationsScreen({ onOpenPath }: NotificationsScreenProps) {
   const toast = useToast();
   const [filter, setFilter] = useState<Filter>('all');
   const [selected, setSelected] = useState<NotificationItem | null>(null);
+  const listRef = useRef<FlatList<NotificationItem>>(null);
+  const [showScrollTop, setShowScrollTop] = useState(false);
 
   const all = useMemo(() => flattenNotifications(query.data?.pages), [query.data]);
   const visible = useMemo(() => all.filter((item) => matches(item, filter)), [all, filter]);
@@ -120,7 +123,13 @@ export function NotificationsScreen({ onOpenPath }: NotificationsScreenProps) {
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <FlatList
+        ref={listRef}
         data={visible}
+        onScroll={(event) => {
+          const next = event.nativeEvent.contentOffset.y > 500;
+          setShowScrollTop((current) => current === next ? current : next);
+        }}
+        scrollEventThrottle={100}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         ListHeaderComponent={header}
@@ -128,7 +137,7 @@ export function NotificationsScreen({ onOpenPath }: NotificationsScreenProps) {
         contentContainerStyle={{
           padding: spacing.md,
           paddingTop: spacing.md + insets.top,
-          paddingBottom: spacing.xl,
+          paddingBottom: spacing.xl + (showScrollTop ? 0 : insets.bottom),
         }}
         onEndReachedThreshold={0.4}
         onEndReached={() => {
@@ -161,6 +170,7 @@ export function NotificationsScreen({ onOpenPath }: NotificationsScreenProps) {
           query.isFetchingNextPage ? <LoadingState label="Đang tải thêm…" /> : undefined
         }
       />
+      {showScrollTop ? <ScrollTopBar onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })} /> : null}
       <NotificationDetailSheet
         item={selected}
         openPath={selected ? openablePath(selected) : null}

@@ -69,6 +69,10 @@ describe('visibleMenuSections', () => {
 
   it('hệ thống: mỗi mục theo quyền riêng; quản trị hệ thống vẫn thấy', () => {
     expect(labels(user(['system.audit_log.read.diocese']))).toEqual(['Nhật ký hệ thống']);
+    expect(labels(user(['system.audit_log.read.all']))).toEqual([
+      'Nhật ký hệ thống',
+      'Giám sát hệ thống',
+    ]);
     expect(labels(user(['system.account_role.assign.deanery']))).toEqual(['Gán vai trò']);
     expect(labels(user(['system.permission.manage.all']))).toEqual(['Quyền hạn']);
     expect(

@@ -1,5 +1,5 @@
 import { HeaderHeightContext } from 'expo-router/react-navigation';
-import { useContext, type ComponentRef, type Ref } from 'react';
+import { useContext, useRef, useState, type ComponentRef, type Ref } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -17,6 +17,7 @@ import { useEndReached } from '../hooks/use-end-reached';
 import { useTheme } from '../theme/theme-provider';
 
 import { useScreenInsets } from './screen-insets';
+import { Button } from './Button';
 
 export interface ScreenProps {
   children: React.ReactNode;
@@ -63,21 +64,22 @@ export function Screen({
   // Màn nằm dưới thanh tiêu đề thì khung bắt đầu thấp hơn mép trên màn hình đúng bằng chiều cao thanh đó; phải báo
   // cho KeyboardAvoidingView, nếu không phần đáy (nút lưu) vẫn bị bàn phím che một đoạn. Màn không có thanh tiêu đề: 0.
   const headerHeight = useContext(HeaderHeightContext) ?? 0;
+  const internalScrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const hasFooter = Boolean(footer || showScrollTop);
 
   const body = scroll ? (
     <ScrollView
-      ref={scrollRef}
+      ref={scrollRef ?? internalScrollRef}
       keyboardShouldPersistTaps="handled"
       {...endProps}
-      {...(onScrollY
-        ? {
-            scrollEventThrottle: 16,
-            onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-              onScrollY(event.nativeEvent.contentOffset.y);
-              endProps.onScroll?.(event);
-            },
-          }
-        : {})}
+      scrollEventThrottle={100}
+      onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
+        const y = event.nativeEvent.contentOffset.y;
+        setShowScrollTop((current) => current === (y > 500) ? current : y > 500);
+        onScrollY?.(y);
+        endProps.onScroll?.(event);
+      }}
       refreshControl={
         onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined
       }
@@ -87,7 +89,7 @@ export function Screen({
           padding: spacing.md,
           paddingTop: spacing.md + insets.top,
           // Không có nút dính đáy thì chừa chỗ cho thanh điều hướng của hệ điều hành để cuộn hết nội dung.
-          paddingBottom: footer ? spacing.md : spacing.md + insets.bottom,
+          paddingBottom: hasFooter ? spacing.md : spacing.md + insets.bottom,
           gap: spacing.md,
         },
         contentStyle,
@@ -119,7 +121,7 @@ export function Screen({
       keyboardVerticalOffset={headerHeight}
     >
       {body}
-      {footer ? (
+      {hasFooter ? (
         <View
           style={[
             styles.footer,
@@ -133,6 +135,19 @@ export function Screen({
           ]}
         >
           {footer}
+          {showScrollTop ? (
+            <Button
+              label="Về đầu trang"
+              variant="outline"
+              size="sm"
+              onPress={() => {
+                const target = scrollRef && typeof scrollRef !== 'function'
+                  ? scrollRef.current
+                  : internalScrollRef.current;
+                target?.scrollTo({ y: 0, animated: true });
+              }}
+            />
+          ) : null}
         </View>
       ) : null}
     </KeyboardAvoidingView>

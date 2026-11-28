@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 
 import { errorMessage } from '@/core/domain/app-error';
@@ -21,6 +21,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { FilterChips } from '@/shared/ui/FilterChips';
 import { LoadingState } from '@/shared/ui/LoadingState';
 import { SelectField } from '@/shared/ui/SelectField';
+import { ScrollTopBar } from '@/shared/ui/ScrollTopBar';
 import { useScreenInsets } from '@/shared/ui/screen-insets';
 import { pickAllowed } from '@/shared/resource/initial-filters';
 import { Text } from '@/shared/ui/Text';
@@ -84,6 +85,8 @@ export function ApprovalsScreen({
   const [selected, setSelected] = useState<Map<string, ResourceRow>>(new Map());
   const [action, setAction] = useState<'approve' | 'reject' | null>(null);
   const [result, setResult] = useState<BulkResult | null>(null);
+  const listRef = useRef<FlatList<ResourceRow>>(null);
+  const [showScrollTop, setShowScrollTop] = useState(false);
   const debounced = useDebouncedValue(search.trim());
 
   const filters = useMemo(() => {
@@ -202,7 +205,13 @@ export function ApprovalsScreen({
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <FlatList
+        ref={listRef}
         data={rows}
+        onScroll={(event) => {
+          const next = event.nativeEvent.contentOffset.y > 500;
+          setShowScrollTop((current) => current === next ? current : next);
+        }}
+        scrollEventThrottle={100}
         keyExtractor={(item, index) => rowId(def, item) || String(index)}
         ListHeaderComponent={header}
         ItemSeparatorComponent={() => <View style={{ height: spacing.xs }} />}
@@ -309,6 +318,7 @@ export function ApprovalsScreen({
         }}
       />
 
+      {showScrollTop ? <ScrollTopBar onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })} /> : null}
       {picked.length > 0 ? (
         <View
           style={{

@@ -37,7 +37,6 @@ import { useToast } from '@/shared/ui/Toast';
 
 import { genderLabel, levelLabel, parishOptionLabel, rankSentence } from '../domain/leader-labels';
 import {
-  canReadLeaderCertificates,
   canToggleLeader,
   canTransferLeader,
   canUpdateLeader,
@@ -158,7 +157,7 @@ export function LeaderDetailScreen({ def, id, subject, onEdit }: LeaderDetailScr
 
       {tab === 'info' ? <InfoTab leader={leader} id={id} levelNames={levelNames} /> : null}
       {tab === 'training' ? <TrainingTab id={id} /> : null}
-      {tab === 'certificates' ? <CertificatesTab id={id} subject={subject} /> : null}
+      {tab === 'certificates' ? <CertificatesTab id={id} /> : null}
       {tab === 'accounts' ? <AccountsTab id={id} fullName={text(leader, 'fullName')} /> : null}
 
       {canToggleLeader(subject) && def.toggle ? (
@@ -332,7 +331,7 @@ function TrainingTab({ id }: { id: string }) {
             ? 'Chưa có'
             : `${String(total)}/${String(row.passingScore ?? '')}`;
         const result =
-          row.passed === true ? 'Đạt' : row.passed === false ? 'Không đạt' : text(row, 'result');
+          row.finalResult === 'PASSED' ? 'Đạt' : row.finalResult === 'FAILED' ? 'Không đạt' : 'Chưa có kết quả';
         return (
           <Card
             key={String(row.id)}
@@ -359,24 +358,12 @@ function TrainingTab({ id }: { id: string }) {
   );
 }
 
-function CertificatesTab({ id, subject }: { id: string; subject: PermissionSubject | null }) {
+function CertificatesTab({ id }: { id: string }) {
   const router = useRouter();
   const gateway = useResourceGateway();
-  const own = canReadLeaderCertificates(subject);
   const query = useQuery({
-    queryKey: ['leader-certificates', id, own],
-    queryFn: async (): Promise<ResourceRow[]> =>
-      own
-        ? gateway.call<ResourceRow[]>('GET', `/leaders/${encodeURIComponent(id)}/certificates`)
-        : (
-            await gateway.list('/certificates', {
-              page: 0,
-              size: 20,
-              filters: { 'leader.id': id },
-              sortBy: 'issueDate',
-              sortDirection: 'DESC',
-            })
-          ).content,
+    queryKey: ['leader-certificates', id],
+    queryFn: () => gateway.call<ResourceRow[]>('GET', `/leaders/${encodeURIComponent(id)}/certificates`),
   });
   return (
     <QueryState query={query} empty="Chưa có chứng nhận nào">

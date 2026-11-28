@@ -210,6 +210,13 @@ export const MENU_ENTRIES: readonly MenuEntry[] = [
     moduleName: 'system.audit-log',
     permissionPrefixes: ['system.audit_log.read.'],
   },
+  {
+    resource: 'monitoring',
+    group: 'system',
+    label: 'Giám sát hệ thống',
+    moduleName: 'system.monitoring',
+    permissionPrefixes: ['system.audit_log.read.all'],
+  },
 ];
 
 /** Người dùng kèm cờ đơn vị bị khóa (AuthUser thỏa kiểu này). */

@@ -63,6 +63,15 @@ describe('giáo phận', () => {
 describe('giáo hạt', () => {
   const form = deaneriesResource.form!;
 
+  it('form sửa hiển thị tên giáo phận mà không tải danh sách giáo phận', async () => {
+    const source = form.fields.find((field) => field.name === 'dioceseId')?.options;
+    if (!source || Array.isArray(source) || !('load' in source)) throw new Error('Thiếu nguồn giáo phận');
+    const row = { id: 'dn1', dioceseId: 'd1', dioceseName: 'Phú Cường' };
+    const gateway = {} as Parameters<typeof source.load>[0]['gateway'];
+    expect(await source.load({ gateway, values: { dioceseId: 'd1' }, mode: 'edit', row, subject: null }))
+      .toEqual([{ value: 'd1', label: 'Phú Cường' }]);
+  });
+
   it('không gửi dioceseId khi sửa (BE không cho đổi giáo phận)', () => {
     const values = {
       ...form.initialValues({ name: 'X', dioceseId: 'd1' }, null),
@@ -131,6 +140,16 @@ describe('giáo xứ', () => {
     expect(body.unitType).toBeUndefined();
     expect(body.deaneryId).toBeUndefined();
     expect(body.parentParishId).toBeUndefined();
+  });
+
+  it('quản trị giáo phận đổi giáo xứ cha hoặc nâng giáo họ thành giáo xứ trong form', () => {
+    const editor = user(['organization.parish.update.diocese'], ['ADMIN_DIOCESE']);
+    const row = { id: '1', unitType: 'GIAO_HO', parentParishId: 'old-parent' };
+    expect(form.toBody({ ...base, unitType: 'GIAO_HO', parentParishId: 'new-parent' }, 'edit', row, editor)).toMatchObject({ parentParishId: 'new-parent' });
+    const promoted = form.toBody({ ...base, unitType: 'PARISH', parentParishId: '' }, 'edit', row, editor) as Record<string, unknown>;
+    expect(promoted.unitType).toBe('PARISH');
+    expect(promoted.parentParishId).toBeUndefined();
+    expect(form.fields.find((field) => field.name === 'unitType')?.readOnlyWhen?.({ ...base }, 'edit', editor, { id: '1', unitType: 'PARISH' })).toBe(true);
   });
 
   it('bật/tắt: quản trị giáo hạt, hoặc quản trị giáo phận có quyền toggle.diocese', () => {

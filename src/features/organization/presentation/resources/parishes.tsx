@@ -1,4 +1,5 @@
 import { fmtNumber } from '@/core/domain/number-format';
+import { hasPermission, hasPermissionPrefix, type PermissionSubject } from '@/core/domain/permissions';
 import type { ResourceRow } from '@/core/resource/resource-gateway';
 import { loadOptions } from '@/shared/resource/options';
 import { count, flag, joinParts, text } from '@/shared/resource/row';
@@ -6,6 +7,7 @@ import type { ResourceDefinition } from '@/shared/resource/types';
 
 import {
   canCreateParish,
+  canChangeParishParent,
   canToggleParish,
   canUpdateParish,
 } from '../../domain/organization-permissions';
@@ -38,6 +40,10 @@ function statusBadge(row: ResourceRow) {
 }
 
 const isSubUnit = (unitType: unknown) => unitType === 'GIAO_HO' || unitType === 'GIAO_DIEM';
+const canChangeDeanery = (subject: PermissionSubject | null | undefined) =>
+  (hasPermission(subject, 'organization.parish.update.all') ||
+    hasPermission(subject, 'organization.parish.update.diocese')) &&
+  hasPermissionPrefix(subject, 'organization.deanery.read.');
 
 export const parishesResource: ResourceDefinition = {
   id: 'parishes',
@@ -114,8 +120,14 @@ export const parishesResource: ResourceDefinition = {
         label: 'Loại đơn vị',
         kind: 'select',
         required: true,
-        lockedOnEdit: true,
-        options: UNIT_TYPES,
+        readOnlyWhen: (_values, mode, subject, row) =>
+          mode === 'edit' && (text(row ?? {}, 'unitType') === 'PARISH' || !canChangeParishParent(subject)),
+        options: {
+          load: async ({ mode, row }) =>
+            mode === 'edit'
+              ? UNIT_TYPES.filter((option) => option.value === 'PARISH' || option.value === text(row ?? {}, 'unitType'))
+              : [...UNIT_TYPES],
+        },
         resets: ['parentParishId'],
         hint: 'Giáo họ / giáo điểm thuộc một giáo xứ và có admin riêng; admin giáo xứ cha không quản lý giáo họ / giáo điểm của mình.',
       },
@@ -132,10 +144,14 @@ export const parishesResource: ResourceDefinition = {
         label: 'Giáo hạt',
         kind: 'select',
         required: true,
-        lockedOnEdit: true,
+        readOnlyWhen: (_values, mode, subject) => mode === 'edit' && !canChangeDeanery(subject),
         resets: ['parentParishId'],
         options: {
-          load: ({ gateway }) => loadOptions(gateway, '/deaneries', { value: 'id', label: 'name' }),
+          dependsOn: ['deaneryId'],
+          load: async ({ gateway, mode, row, subject }) =>
+            mode === 'edit' && row && !canChangeDeanery(subject)
+              ? [{ value: text(row, 'deaneryId'), label: text(row, 'deaneryName') }]
+              : loadOptions(gateway, '/deaneries', { value: 'id', label: 'name' }),
         },
       },
       {
@@ -144,11 +160,14 @@ export const parishesResource: ResourceDefinition = {
         kind: 'select',
         required: true,
         hint: 'Chọn giáo hạt trước, rồi chọn giáo xứ cha trong giáo hạt đó.',
-        visible: (values, mode) => mode === 'create' && isSubUnit(values.unitType),
+        visible: (values) => isSubUnit(values.unitType),
+        readOnlyWhen: (_values, mode, subject) => mode === 'edit' && !canChangeParishParent(subject),
         options: {
           dependsOn: ['deaneryId'],
-          load: async ({ gateway, values }) =>
-            values.deaneryId
+          load: async ({ gateway, values, mode, row, subject }) =>
+            mode === 'edit' && row && !canChangeParishParent(subject)
+              ? [{ value: text(row, 'parentParishId'), label: text(row, 'parentParishName') }]
+              : values.deaneryId
               ? loadOptions(
                   gateway,
                   '/parishes',
@@ -167,9 +186,9 @@ export const parishesResource: ResourceDefinition = {
       unitType: row ? text(row, 'unitType') : 'PARISH',
       chapterName: row ? text(row, 'chapterName') : '',
       deaneryId: row ? text(row, 'deaneryId') : '',
-      parentParishId: '',
+      parentParishId: row ? text(row, 'parentParishId') : '',
     }),
-    toBody: (values, mode) => {
+    toBody: (values, mode, row, subject) => {
       const unitType = String(values.unitType);
       const body: Record<string, unknown> = {
         ...commonBody(values),
@@ -179,6 +198,12 @@ export const parishesResource: ResourceDefinition = {
         body.unitType = unitType;
         body.deaneryId = values.deaneryId;
         if (isSubUnit(unitType)) body.parentParishId = values.parentParishId;
+      } else if (canChangeDeanery(subject)) {
+        body.deaneryId = values.deaneryId;
+      }
+      if (mode === 'edit' && row && canChangeParishParent(subject) && isSubUnit(row.unitType)) {
+        if (unitType === 'PARISH') body.unitType = 'PARISH';
+        else if (values.parentParishId !== row.parentParishId) body.parentParishId = values.parentParishId;
       }
       return body;
     },

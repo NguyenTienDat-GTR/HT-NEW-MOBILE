@@ -22,7 +22,7 @@ import { canChangeParishParent } from '../domain/organization-permissions';
 
 /**
  * Thao tác riêng của giáo họ / giáo điểm: đổi giáo xứ cha, nâng lên giáo xứ độc lập.
- * Chỉ hiện với đơn vị không phải giáo xứ và người có quyền tạo giáo xứ (như web).
+ * Chỉ hiện với đơn vị không phải giáo xứ và người có quyền sửa giáo xứ cấp giáo phận / giáo hạt (như web).
  */
 export function ParishActions({
   def,

@@ -86,7 +86,7 @@ export function useOptions(
     [loader, context.values],
   );
   const query = useQuery({
-    queryKey: ['resource-options', keyScope, deps],
+    queryKey: ['resource-options', keyScope, context.mode, context.row?.id ?? null, context.subject?.permissions ?? [], deps],
     queryFn: () =>
       (loader as NonNullable<typeof loader>).load({
         gateway,

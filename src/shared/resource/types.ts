@@ -84,7 +84,7 @@ export interface FormFieldDef {
    */
   width?: 'half' | 'full';
   /** Khóa theo giá trị các trường khác (vd. khóa đã có hồ sơ thì không đổi loại khóa). */
-  readOnlyWhen?: (values: FormValues, mode: FormMode) => boolean;
+  readOnlyWhen?: (values: FormValues, mode: FormMode, subject?: PermissionSubject | null, row?: ResourceRow | null) => boolean;
   /** kind 'custom': ô nhập riêng của tính năng; giá trị lưu dạng chuỗi (thường là JSON). */
   render?: (props: CustomFieldProps) => ReactNode;
 }

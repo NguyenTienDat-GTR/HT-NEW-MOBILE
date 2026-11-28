@@ -67,7 +67,7 @@ function SelectView({
       error={error}
       required={isRequired(field, mode)}
       disabled={
-        (field.lockedOnEdit && mode === 'edit') || Boolean(field.readOnlyWhen?.(values, mode))
+        (field.lockedOnEdit && mode === 'edit') || Boolean(field.readOnlyWhen?.(values, mode, subject, row))
       }
       onChange={(next) => onChange(field.name, next)}
     />
@@ -133,7 +133,7 @@ function MultiSelectView({
       required={isRequired(field, mode)}
       loading={loading}
       disabled={
-        (field.lockedOnEdit && mode === 'edit') || Boolean(field.readOnlyWhen?.(values, mode))
+        (field.lockedOnEdit && mode === 'edit') || Boolean(field.readOnlyWhen?.(values, mode, subject, row))
       }
       onChange={(next) => onChange(field.name, stringifyMulti(next))}
     />
@@ -143,7 +143,7 @@ function MultiSelectView({
 function FormFieldViewBase(props: FormFieldViewProps) {
   const { field, value, error, mode, onChange } = props;
   const locked =
-    (field.lockedOnEdit && mode === 'edit') || Boolean(field.readOnlyWhen?.(props.values, mode));
+    (field.lockedOnEdit && mode === 'edit') || Boolean(field.readOnlyWhen?.(props.values, mode, props.subject, props.row));
 
   switch (field.kind) {
     case 'custom':

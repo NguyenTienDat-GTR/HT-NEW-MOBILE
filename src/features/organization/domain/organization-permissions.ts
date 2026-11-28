@@ -53,5 +53,9 @@ export const canToggleParish = (u: Maybe) =>
   hasPermissionPrefix(u, 'organization.parish.toggle.') &&
   (hasRole(u, 'ADMIN_DEANERY') ||
     (hasRole(u, 'ADMIN_DIOCESE') && hasPermission(u, 'organization.parish.toggle.diocese')));
-/** Đổi giáo xứ cha / nâng lên giáo xứ: cùng điều kiện với quyền tạo giáo xứ. */
-export const canChangeParishParent = canCreateParish;
+/** Đổi giáo xứ cha / nâng lên giáo xứ trong phạm vi giáo phận hoặc giáo hạt. */
+export const canChangeParishParent = (u: Maybe) =>
+  !isSuperAdmin(u) &&
+  (hasPermission(u, 'organization.parish.update.all') ||
+    hasPermission(u, 'organization.parish.update.diocese') ||
+    hasPermission(u, 'organization.parish.update.deanery'));

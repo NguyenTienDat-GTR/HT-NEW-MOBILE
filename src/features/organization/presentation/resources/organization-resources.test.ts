@@ -133,6 +133,16 @@ describe('giáo xứ', () => {
     expect(body.parentParishId).toBeUndefined();
   });
 
+  it('quản trị giáo phận đổi giáo xứ cha hoặc nâng giáo họ thành giáo xứ trong form', () => {
+    const editor = user(['organization.parish.update.diocese'], ['ADMIN_DIOCESE']);
+    const row = { id: '1', unitType: 'GIAO_HO', parentParishId: 'old-parent' };
+    expect(form.toBody({ ...base, unitType: 'GIAO_HO', parentParishId: 'new-parent' }, 'edit', row, editor)).toMatchObject({ parentParishId: 'new-parent' });
+    const promoted = form.toBody({ ...base, unitType: 'PARISH', parentParishId: '' }, 'edit', row, editor) as Record<string, unknown>;
+    expect(promoted.unitType).toBe('PARISH');
+    expect(promoted.parentParishId).toBeUndefined();
+    expect(form.fields.find((field) => field.name === 'unitType')?.readOnlyWhen?.({ ...base }, 'edit', editor, { id: '1', unitType: 'PARISH' })).toBe(true);
+  });
+
   it('bật/tắt: quản trị giáo hạt, hoặc quản trị giáo phận có quyền toggle.diocese', () => {
     const deanery = user(['organization.parish.toggle.deanery'], ['ADMIN_DEANERY']);
     const diocese = user(['organization.parish.toggle.diocese'], ['ADMIN_DIOCESE']);

@@ -63,6 +63,15 @@ describe('giáo phận', () => {
 describe('giáo hạt', () => {
   const form = deaneriesResource.form!;
 
+  it('form sửa hiển thị tên giáo phận mà không tải danh sách giáo phận', async () => {
+    const source = form.fields.find((field) => field.name === 'dioceseId')?.options;
+    if (!source || Array.isArray(source) || !('load' in source)) throw new Error('Thiếu nguồn giáo phận');
+    const row = { id: 'dn1', dioceseId: 'd1', dioceseName: 'Phú Cường' };
+    const gateway = {} as Parameters<typeof source.load>[0]['gateway'];
+    expect(await source.load({ gateway, values: { dioceseId: 'd1' }, mode: 'edit', row, subject: null }))
+      .toEqual([{ value: 'd1', label: 'Phú Cường' }]);
+  });
+
   it('không gửi dioceseId khi sửa (BE không cho đổi giáo phận)', () => {
     const values = {
       ...form.initialValues({ name: 'X', dioceseId: 'd1' }, null),

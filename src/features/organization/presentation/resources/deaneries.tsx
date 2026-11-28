@@ -91,7 +91,10 @@ export const deaneriesResource: ResourceDefinition = {
         required: true,
         lockedOnEdit: true,
         options: {
-          load: ({ gateway }) => loadOptions(gateway, '/dioceses', { value: 'id', label: 'name' }),
+          load: async ({ gateway, mode, row }) =>
+            mode === 'edit' && row
+              ? [{ value: text(row, 'dioceseId'), label: text(row, 'dioceseName') }]
+              : loadOptions(gateway, '/dioceses', { value: 'id', label: 'name' }),
         },
       },
       ...CONTACT_FIELDS,

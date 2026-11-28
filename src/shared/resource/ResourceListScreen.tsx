@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { errorMessage } from '@/core/domain/app-error';
@@ -64,6 +64,9 @@ export function ResourceListScreen({
   const [statusChoice, setStatusChoice] = useState<StatusChoice>(initialStatus ?? 'all');
   const [filters, setFilters] = useState<Record<string, string>>(initialFilters ?? {});
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [createSheetOpen, setCreateSheetOpen] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const listRef = useRef<FlatList<ResourceRow>>(null);
   const debounced = useDebouncedValue(search.trim());
 
   const status = statusChoice === 'all' ? undefined : statusChoice === 'active';
@@ -156,6 +159,7 @@ export function ResourceListScreen({
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <FlatList
+        ref={listRef}
         data={rows}
         keyExtractor={(item, index) => rowId(def, item) || String(index)}
         renderItem={renderItem}
@@ -165,6 +169,11 @@ export function ResourceListScreen({
           padding: spacing.md,
           paddingBottom: spacing.xl + (canCreate ? 0 : insets.bottom),
         }}
+        onScroll={(event) => {
+          const visible = event.nativeEvent.contentOffset.y > 500;
+          setShowScrollTop((current) => current === visible ? current : visible);
+        }}
+        scrollEventThrottle={100}
         keyboardShouldPersistTaps="handled"
         onEndReachedThreshold={0.4}
         onEndReached={() => {
@@ -200,7 +209,7 @@ export function ResourceListScreen({
         }
       />
 
-      {canCreate ? (
+      {canCreate || showScrollTop ? (
         <View
           style={[
             styles.footer,
@@ -212,21 +221,50 @@ export function ResourceListScreen({
             },
           ]}
         >
-          {canCreateMain ? (
-            <Button
-              label={def.createLabel ?? `Thêm ${def.singular.toLowerCase()}`}
-              onPress={onCreate}
-            />
-          ) : null}
-          {extra && onExtraCreate ? (
-            <Button
-              label={extra.label}
-              variant={canCreateMain ? 'outline' : 'primary'}
-              onPress={() => onExtraCreate(extra.path)}
-            />
-          ) : null}
+          <View style={styles.footerActions}>
+            {canCreate ? (
+              <Button
+                label={canCreateMain ? def.createLabel ?? `Thêm ${def.singular.toLowerCase()}` : extra!.label}
+                onPress={() => {
+                  if (canCreateMain && extra && onExtraCreate) setCreateSheetOpen(true);
+                  else if (canCreateMain) onCreate();
+                  else if (extra && onExtraCreate) onExtraCreate(extra.path);
+                }}
+                style={styles.createButton}
+              />
+            ) : null}
+            {showScrollTop ? (
+              <Button
+                label="Về đầu trang"
+                variant="outline"
+                size="sm"
+                fullWidth={false}
+                onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })}
+              />
+            ) : null}
+          </View>
         </View>
       ) : null}
+
+      <BottomSheet
+        visible={createSheetOpen}
+        title="Chọn thao tác tạo"
+        onClose={() => setCreateSheetOpen(false)}
+      >
+        {canCreateMain ? (
+          <Button
+            label={def.createLabel ?? `Thêm ${def.singular.toLowerCase()}`}
+            onPress={() => { setCreateSheetOpen(false); onCreate(); }}
+          />
+        ) : null}
+        {extra && onExtraCreate ? (
+          <Button
+            label={extra.label}
+            variant="outline"
+            onPress={() => { setCreateSheetOpen(false); onExtraCreate(extra.path); }}
+          />
+        ) : null}
+      </BottomSheet>
 
       <FilterSheet
         def={def}
@@ -326,4 +364,6 @@ const styles = StyleSheet.create({
   summary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   count: { flex: 1 },
   footer: { borderTopWidth: StyleSheet.hairlineWidth },
+  footerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  createButton: { flex: 1 },
 });

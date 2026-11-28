@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 
 import { errorMessage } from '@/core/domain/app-error';
@@ -15,6 +15,7 @@ import { KeyIcon } from '@/shared/ui/icons';
 import { InfoRow } from '@/shared/ui/InfoRow';
 import { LoadingState } from '@/shared/ui/LoadingState';
 import { useScreenInsets } from '@/shared/ui/screen-insets';
+import { ScrollTopBar } from '@/shared/ui/ScrollTopBar';
 import { SelectField } from '@/shared/ui/SelectField';
 import { Text } from '@/shared/ui/Text';
 import { TextField } from '@/shared/ui/TextField';
@@ -57,6 +58,8 @@ export function MyPermissionsScreen() {
   const filtering = Object.keys(filters).length > 0;
   const query = useMyPermissions(debounced, filters);
   const [selected, setSelected] = useState<MyPermission | null>(null);
+  const listRef = useRef<FlatList<MyPermission>>(null);
+  const [showScrollTop, setShowScrollTop] = useState(false);
 
   const items = useMemo(
     () => (query.data?.pages ?? []).flatMap((page) => page.content),
@@ -122,7 +125,13 @@ export function MyPermissionsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <FlatList
+        ref={listRef}
         data={items}
+        onScroll={(event) => {
+          const next = event.nativeEvent.contentOffset.y > 500;
+          setShowScrollTop((current) => current === next ? current : next);
+        }}
+        scrollEventThrottle={100}
         keyExtractor={(item, index) => `${item.code}-${item.source}-${index}`}
         renderItem={renderItem}
         ListHeaderComponent={header}
@@ -158,6 +167,7 @@ export function MyPermissionsScreen() {
           query.isFetchingNextPage ? <LoadingState label="Đang tải thêm…" /> : undefined
         }
       />
+      {showScrollTop ? <ScrollTopBar onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })} /> : null}
       <BottomSheet
         visible={selected !== null}
         title={selected?.name ?? 'Quyền'}

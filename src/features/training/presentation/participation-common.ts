@@ -87,18 +87,31 @@ export function participantCard(row: ResourceRow): CardView {
 
 export function participationDetail(row: ResourceRow, context?: unknown): DetailSection[] {
   const levelNames = levelNamesOf(context);
+  const levelHistory = Array.isArray(row.leaderLevelHistory)
+    ? (row.leaderLevelHistory as ResourceRow[])
+    : null;
   const components = Array.isArray(row.componentScores)
     ? (row.componentScores as ResourceRow[])
     : [];
   return [
     {
-      title: 'Huynh trưởng',
+      title: 'Thông tin huynh trưởng',
       fields: [
         { label: 'Họ và tên', value: leaderName(row) },
         { label: 'Giới tính', value: GENDER_LABELS[text(row, 'leaderGender')] ?? '' },
         { label: 'Giáo xứ / giáo họ / giáo điểm', value: text(row, 'parishName') },
         { label: 'Giáo hạt', value: text(row, 'deaneryName') },
         { label: 'Cấp huynh trưởng', value: levelLabel(text(row, 'leaderLevel'), levelNames) },
+        {
+          label: 'Lịch sử cấp bậc',
+          value: levelHistory === null
+            ? 'Không thể tải lịch sử cấp bậc'
+            : levelHistory.length === 0
+              ? 'Chưa có lịch sử cấp bậc'
+              : levelHistory.map((item) =>
+                  `${levelLabel(text(item, 'level'), levelNames)} · Năm đạt được: ${text(item, 'year') || '—'}`,
+                ).join('\n'),
+        },
         { label: 'Email', value: text(row, 'leaderEmail') },
         { label: 'Số điện thoại', value: text(row, 'leaderPhone') },
       ],

@@ -137,6 +137,8 @@ async function searchCandidates(gateway: ResourceGateway, term: string): Promise
     label: joinParts([
       joinParts([text(row, 'holyName'), text(row, 'fullName')], ' '),
       text(row, 'subUnitName'),
+      text(row, 'parishName'),
+      text(row, 'deaneryName'),
     ]),
   }));
 }

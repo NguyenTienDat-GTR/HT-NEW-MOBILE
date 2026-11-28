@@ -107,7 +107,7 @@ export function MenuScreen({ onNavigate }: MenuScreenProps) {
               key={entry.resource}
               label={entry.label}
               hint={entry.hint}
-              onPress={() => onNavigate(`/res/${entry.resource}`)}
+              onPress={() => onNavigate(entry.resource === 'monitoring' ? '/monitoring' : `/res/${entry.resource}`)}
             />
           ))}
         </AccordionGroup>

@@ -98,6 +98,7 @@ export function participationDetail(row: ResourceRow, context?: unknown): Detail
       title: 'Thông tin huynh trưởng',
       fields: [
         { label: 'Họ và tên', value: leaderName(row) },
+        { label: 'Ngày sinh', value: formatDate(text(row, 'leaderBirthDate')) },
         { label: 'Giới tính', value: GENDER_LABELS[text(row, 'leaderGender')] ?? '' },
         { label: 'Giáo xứ / giáo họ / giáo điểm', value: text(row, 'parishName') },
         { label: 'Giáo hạt', value: text(row, 'deaneryName') },
